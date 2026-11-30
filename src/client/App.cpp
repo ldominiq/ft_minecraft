@@ -3161,6 +3161,27 @@ void App::cleanup() {
     pauseMenu.reset();
     autoExposure.reset();
     sceneFBO.reset();
+	terrainDebugWindow.reset();
+    renderTypeFramebuffer.reset();
+    guiRenderer.reset();
+    guis.clear();
+    playerListHUD.reset();
+    debugHUD.reset();
+    inventoryUI.reset();
+    chat.reset();
+    m_heldItemRenderer.reset();
+    m_itemPropEntityManager.reset();
+    chunkBoundaryRenderer.reset();
+    waterRenderer.reset();      // garde une copie de renderer et lighting → à libérer avant eux
+    ssao.reset();
+    gBuffer.reset();
+    gBufferShader.reset();
+    depthPrepassShader.reset();
+    activeShader.reset();
+    textureShader.reset();
+    renderer.reset();
+    lighting.reset();
+    loader.reset();
 	if (menuDirtTex) {
 		glDeleteTextures(1, &menuDirtTex);
 		menuDirtTex = 0;
