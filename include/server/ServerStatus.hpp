@@ -26,7 +26,9 @@
 struct StatusPlayer {
 	std::string name;
 	float       pingMs;
-	int         x, y, z;
+	int         x;
+	int         y;
+	int         z;
 };
 
 // Everything the Server knows and wants to publish at a given moment.
@@ -62,8 +64,8 @@ public:
 
 private:
 	std::string path;
-	std::chrono::system_clock::time_point startWall;   // real date/time (for the website)
-	std::chrono::steady_clock::time_point startSteady; // monotonic (for uptime/TPS)
+	std::chrono::system_clock::time_point startWall   = std::chrono::system_clock::now(); // real date/time (for the website)
+	std::chrono::steady_clock::time_point startSteady = std::chrono::steady_clock::now(); // monotonic (for uptime/TPS)
 
 	// Tick stats accumulated between two write() calls
 	int    ticksSinceWrite   = 0;

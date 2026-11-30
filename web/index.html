@@ -250,7 +250,10 @@ cd ft_minecraft &amp;&amp; ./ft_minecraft</pre>
 // ---------------------------------------------------------------------------
 (function () {
   const ua = navigator.userAgent.toLowerCase();
-  const os = ua.includes("win") ? "windows" : ua.includes("mac") ? "mac" : ua.includes("linux") ? "linux" : null;
+  let os = null;
+  if (ua.includes("win")) os = "windows";
+  else if (ua.includes("mac")) os = "mac";
+  else if (ua.includes("linux")) os = "linux";
   if (!os) return;
   const card = document.querySelector('.card[data-os="' + os + '"]');
   if (!card) return;
@@ -263,7 +266,10 @@ document.getElementById("copy").addEventListener("click", async (e) => {
   try {
     await navigator.clipboard.writeText(document.getElementById("ip").textContent);
     e.target.textContent = "Copié !";
-  } catch { e.target.textContent = "Ctrl+C"; }
+  } catch {
+    // Clipboard API refused (e.g. page not served over HTTPS): ask to copy manually
+    e.target.textContent = "Ctrl+C";
+  }
   setTimeout(() => (e.target.textContent = "Copier l'IP"), 1500);
 });
 
@@ -291,6 +297,13 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+// Returns the CSS color class for a value: green / orange / red
+function level(isOk, isWarn) {
+  if (isOk) return "ok-text";
+  if (isWarn) return "warn-text";
+  return "bad-text";
+}
+
 function setOnline(online, text) {
   $("dot").className = "dot " + (online ? "ok" : "bad");
   $("state").textContent = text;
@@ -306,12 +319,12 @@ function render(s) {
 
   const tps = $("s-tps");
   tps.textContent = s.tps.toFixed(1);
-  tps.className = "value " + (s.tps >= 19 ? "ok-text" : s.tps >= 15 ? "warn-text" : "bad-text");
+  tps.className = "value " + level(s.tps >= 19, s.tps >= 15);
 
   // One tick has a budget of 50 ms at 20 TPS
   const tick = $("s-tick");
   tick.textContent = s.tickMsAvg.toFixed(1) + " ms";
-  tick.className = "value " + (s.tickMsAvg < 25 ? "ok-text" : s.tickMsAvg < 45 ? "warn-text" : "bad-text");
+  tick.className = "value " + level(s.tickMsAvg < 25, s.tickMsAvg < 45);
   $("s-tickmax").textContent = "max " + s.tickMsMax.toFixed(1) + " ms / 50 ms";
 
   $("s-daynight").textContent = s.isNight ? "🌙 Nuit" : "☀️ Jour";
@@ -356,7 +369,10 @@ function drawChart(history, maxPlayers) {
   for (let i = 0; i <= 4; i++) {
     const t = from + i * 6 * 3600;
     const label = i === 4 ? "maintenant" : new Date(t * 1000).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" });
-    out += '<text x="' + x(t) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? "start" : i === 4 ? "end" : "middle") + '">' + label + "</text>";
+    let anchor = "middle";
+    if (i === 0) anchor = "start";
+    if (i === 4) anchor = "end";
+    out += '<text x="' + x(t) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + label + "</text>";
   }
 
   const pts = history.filter((h) => h[0] >= from - 60);
@@ -390,6 +406,8 @@ async function refresh() {
       $("updated").textContent = "mis à jour il y a " + Math.max(0, age) + " s";
     }
   } catch (err) {
+    // Network error, 404 or invalid JSON: the server is considered offline
+    console.warn("status.json unavailable:", err);
     setOnline(false, "Hors ligne");
     $("updated").textContent = "statut indisponible";
   }

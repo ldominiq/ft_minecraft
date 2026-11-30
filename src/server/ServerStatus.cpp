@@ -17,8 +17,6 @@
 
 ServerStatus::ServerStatus(std::string path)
 	: path(std::move(path)),
-	  startWall(std::chrono::system_clock::now()),
-	  startSteady(std::chrono::steady_clock::now()),
 	  lastWrite(startSteady)
 {
 	if (enabled())
@@ -42,7 +40,8 @@ int64_t ServerStatus::unixNow()
 size_t ServerStatus::currentRSS()
 {
 #ifdef __linux__
-	unsigned long size = 0, rss = 0;
+	unsigned long size = 0;
+	unsigned long rss  = 0;
 	FILE *fp = std::fopen("/proc/self/statm", "r");
 	if (!fp)
 		return 0;
@@ -63,16 +62,18 @@ std::string ServerStatus::jsonEscape(const std::string &s)
 	out.reserve(s.size() + 2);
 	for (unsigned char c : s) {
 		switch (c) {
-			case '"':  out += "\\\""; break;
-			case '\\': out += "\\\\"; break;
+			case '"':  out += R"(\")"; break;
+			case '\\': out += R"(\\)"; break;
 			case '\n': out += "\\n";  break;
 			case '\r': out += "\\r";  break;
 			case '\t': out += "\\t";  break;
 			default:
 				if (c < 0x20) {
-					char buf[8];
-					std::snprintf(buf, sizeof(buf), "\\u%04x", c);
-					out += buf;
+					// Other control characters: \u00XX
+					static constexpr char hex[] = "0123456789abcdef";
+					out += "\\u00";
+					out += hex[c >> 4];
+					out += hex[c & 0xF];
 				} else {
 					out += static_cast<char>(c);
 				}
@@ -105,8 +106,7 @@ void ServerStatus::write(const StatusSnapshot &snap)
 	// We keep the *maximum* seen during the minute so short visits still show.
 	peakPlayers       = std::max(peakPlayers, nPlayers);
 	playersThisMinute = std::max(playersThisMinute, nPlayers);
-	const int64_t minute = now / 60 * 60;
-	if (minute != lastHistorySample) {
+	if (const int64_t minute = now / 60 * 60; minute != lastHistorySample) {
 		history.push_back({minute, playersThisMinute});
 		if (history.size() > HISTORY_MAX)
 			history.pop_front();

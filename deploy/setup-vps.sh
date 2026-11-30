@@ -8,7 +8,7 @@
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
-if [ "$(id -u)" -ne 0 ]; then
+if [[ "$(id -u)" -ne 0 ]]; then
     echo "Run me with sudo:  sudo ./deploy/setup-vps.sh"
     exit 1
 fi
