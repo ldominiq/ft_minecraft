@@ -48,6 +48,6 @@ systemctl daemon-reload
 systemctl enable ft-minecraft   # start on boot
 
 echo
-echo "Done. Website: http://$(hostname -I | awk '{print $1}')/"
+echo "Done. Open this address in a browser: $(hostname -I | awk '{print $1}')"
 echo "Start the game server with:  sudo systemctl start ft-minecraft"
 echo "(stop any server you started by hand first, see deploy/README.md)"

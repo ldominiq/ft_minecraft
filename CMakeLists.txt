@@ -358,6 +358,10 @@ target_link_libraries(ft_minecraft_server PRIVATE
 target_compile_definitions(ft_minecraft_server PRIVATE FTMC_VERSION="${FTMC_VERSION}")
 target_compile_definitions(ft_minecraft        PRIVATE FTMC_VERSION="${FTMC_VERSION}")
 
+# Server address pre-filled in the Multiplayer menu (the official server)
+set(FTMC_DEFAULT_SERVER "195.15.253.204" CACHE STRING "Server address pre-filled in the multiplayer menu")
+target_compile_definitions(ft_minecraft PRIVATE FTMC_DEFAULT_SERVER="${FTMC_DEFAULT_SERVER}")
+
 if(FTMC_PORTABLE AND UNIX AND NOT APPLE)
     # Linux: bundle libstdc++/libgcc inside the executable so it runs on
     # distros with an older/newer C++ runtime than the build machine.

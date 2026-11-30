@@ -29,7 +29,9 @@ private:
 	std::function<void()> onCancel;
 
 	GLuint dirtTexture = 0;
-	std::string ipAddress = "195.15.253.204"; // official public server
+	// Pre-filled server address. Set at build time with
+	// cmake -DFTMC_DEFAULT_SERVER=<ip> (see CMakeLists.txt).
+	std::string ipAddress = FTMC_DEFAULT_SERVER;
 	std::string errorMessage;
 
 	float inputBoxX = 0, inputBoxY = 0, inputBoxW = 0, inputBoxH = 0;
