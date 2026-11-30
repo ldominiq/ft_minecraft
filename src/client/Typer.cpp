@@ -143,6 +143,14 @@ void Typer::renderText(const std::string &text, float x, float y, const glm::vec
         if (charIt == Characters.end()) continue;
         const TypingCharacter& ch = charIt->second;
 
+        // Glyphs without pixels (e.g. ' ') have a 0x0 texture: nothing to
+        // draw, just move the pen. Drawing them makes macOS complain about
+        // an "unloadable" texture.
+        if (ch.Size.x == 0 || ch.Size.y == 0) {
+            penOffset += (ch.Advance >> 6) * scale;
+            continue;
+        }
+
         // position relative to anchor in un-rotated space
         float baseX = anchorX + penOffset + ch.Bearing.x * scale;
         float baseY = anchorY - (ch.Size.y - ch.Bearing.y) * scale;

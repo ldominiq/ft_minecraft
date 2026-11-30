@@ -30,6 +30,22 @@ GLFWimage load_icon(const char* path) {
     return image;
 }
 
+// GLFW gives the mouse position in "screen coordinates" (window size), but our
+// menus are laid out in framebuffer pixels. On a normal screen both are equal.
+// On a macOS Retina screen (or a scaled Wayland desktop) the framebuffer is
+// 2x bigger than the window: a click at (700, 400) is really at (1400, 800)
+// in framebuffer pixels. Without this conversion, buttons can't be clicked.
+static void cursorToFramebuffer(GLFWwindow* w, double& x, double& y)
+{
+	int winW = 0, winH = 0, fbW = 0, fbH = 0;
+	glfwGetWindowSize(w, &winW, &winH);
+	glfwGetFramebufferSize(w, &fbW, &fbH);
+	if (winW > 0 && winH > 0) {
+		x *= static_cast<double>(fbW) / winW;
+		y *= static_cast<double>(fbH) / winH;
+	}
+}
+
 void App::init(const std::string& serverIp) {
     std::string targetIp = serverIp;
 
@@ -195,8 +211,11 @@ void App::init(const std::string& serverIp) {
 		// In non-Playing states, forward to menu and skip camera
 		if (app->gameState != GameState::Playing) {
 			auto menuManagerPtr = app->menuManager.lock();
-			if (menuManagerPtr)
-				menuManagerPtr->handleMouseMove(xpos, ypos);
+			if (menuManagerPtr) {
+				double mx = xpos, my = ypos;
+				cursorToFramebuffer(w, mx, my);
+				menuManagerPtr->handleMouseMove(mx, my);
+			}
 			return;
 		}
 
@@ -217,8 +236,10 @@ void App::init(const std::string& serverIp) {
 		auto menuManagerPtr = app->menuManager.lock();
 		if (menuManagerPtr)
 		{
-			menuManagerPtr->handleMouseMove(mouseX, mouseY);
-            app->lastX = mouseX;
+			double mx = mouseX, my = mouseY;
+			cursorToFramebuffer(w, mx, my);
+			menuManagerPtr->handleMouseMove(mx, my);
+            app->lastX = mouseX; // camera keeps raw coords (only deltas matter)
             app->lastY = mouseY;
 			return ;
 		}
@@ -343,6 +364,7 @@ void App::init(const std::string& serverIp) {
 		{
 			double mouseX, mouseY;
     		glfwGetCursorPos(w, &mouseX, &mouseY);
+			cursorToFramebuffer(w, mouseX, mouseY);
 			
 			//scale back down values to counteract wayland bugs
 			// float xscale, yscale;
