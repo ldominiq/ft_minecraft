@@ -9,7 +9,7 @@
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)](https://en.cppreference.com/w/cpp/20)
 [![OpenGL](https://img.shields.io/badge/OpenGL-4.6-5586A4?logo=opengl&logoColor=white)](https://www.opengl.org/)
 [![CMake](https://img.shields.io/badge/CMake-3.22%2B-064F8C?logo=cmake&logoColor=white)](https://cmake.org/)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-lightgrey)]()
+[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)]()
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
 </div>
@@ -172,6 +172,16 @@ This produces two executables in `build/`:
 ```
 
 The client can also connect to a remote server through the multiplayer menu.
+
+## 📦 Releases & website
+
+- **Ready-to-play builds** (Linux / Windows / macOS) are produced by
+  `.github/workflows/release.yml`. Push a tag to publish a GitHub Release:
+  `git tag v1.0.0 && git push origin v1.0.0`.
+- **Website** (`web/index.html`): download page + live server status. The
+  server writes `status.json` every 2 s (path configurable with the
+  `FTMC_STATUS_FILE` env var) and nginx serves it. See `deploy/` for the
+  nginx site, the systemd service and `install-web.sh`.
 
 ## 🎮 Default controls
 

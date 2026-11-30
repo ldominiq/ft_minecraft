@@ -1,0 +1,30 @@
+# systemd service for the game server.
+# Starts it at boot, restarts it if it crashes, and saves the world on stop
+# (systemd sends SIGINT, which the server catches to save before exiting).
+#
+# Install:
+#   sudo cp deploy/ft-minecraft.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ft-minecraft
+# Logs:
+#   journalctl -u ft-minecraft -f
+
+[Unit]
+Description=ft_minecraft game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Change User / paths to match your server
+User=ftminecraft
+WorkingDirectory=/opt/ft_minecraft
+ExecStart=/opt/ft_minecraft/ft_minecraft_server
+# status.json is written in WorkingDirectory; nginx serves it (see nginx conf)
+Environment=FTMC_STATUS_FILE=/opt/ft_minecraft/status.json
+KillSignal=SIGINT
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
