@@ -180,8 +180,8 @@ The client can also connect to a remote server through the multiplayer menu.
   `git tag v1.0.0 && git push origin v1.0.0`.
 - **Website** (`web/index.html`): download page + live server status. The
   server writes `status.json` every 2 s (path configurable with the
-  `FTMC_STATUS_FILE` env var) and nginx serves it. See `deploy/` for the
-  nginx site, the systemd service and `install-web.sh`.
+  `FTMC_STATUS_FILE` env var) and nginx serves it. See
+  [`deploy/README.md`](deploy/README.md) to set up the VPS.
 
 ## 🎮 Default controls
 
