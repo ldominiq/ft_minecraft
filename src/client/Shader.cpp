@@ -132,6 +132,16 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath) {
     vCode = resolveIncludes(vCode, vRoot, vRoot, vVisited);
     fCode = resolveIncludes(fCode, fRoot, fRoot, fVisited);
 
+#ifdef __APPLE__
+    // macOS is stuck on OpenGL 4.1: downgrade the "#version 460" line.
+    // Our shaders don't use any GLSL feature newer than 4.10, so this is safe.
+    for (std::string* code : { &vCode, &fCode }) {
+        const size_t pos = code->find("#version 460");
+        if (pos != std::string::npos)
+            code->replace(pos, 12, "#version 410");
+    }
+#endif
+
     const char* vShaderCode = vCode.c_str();
     const char* fShaderCode = fCode.c_str();
 

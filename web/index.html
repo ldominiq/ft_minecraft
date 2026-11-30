@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ft_minecraft</title>
+<meta name="description" content="Télécharge ft_minecraft et suis l'état du serveur en direct.">
+<link rel="icon" href="icon.png">
+<style>
+  /* Pixel font shipped with the game (copied here by deploy/install.sh) */
+  @font-face { font-family: "Upheaval"; src: url("upheavtt.ttf") format("truetype"); font-display: swap; }
+
+  :root {
+    --bg: #f4f1ea;
+    --panel: #ffffff;
+    --panel-2: #ece7dc;
+    --text: #1d1b16;
+    --muted: #6b665a;
+    --border: #d8d1c1;
+    --accent: #3f8f3a;       /* grass green */
+    --accent-text: #ffffff;
+    --ok: #2f8f3a;
+    --bad: #c0392b;
+    --warn: #b7791f;
+    --chart: #3f8f3a;
+    --chart-fill: rgba(63, 143, 58, .15);
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14130f;
+      --panel: #1e1c17;
+      --panel-2: #29261f;
+      --text: #eeeadf;
+      --muted: #a39d8e;
+      --border: #3a362c;
+      --accent: #5cb550;
+      --accent-text: #0e1a0c;
+      --ok: #5cb550;
+      --bad: #e0675a;
+      --warn: #e0a84a;
+      --chart: #5cb550;
+      --chart-fill: rgba(92, 181, 80, .18);
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14130f; --panel: #1e1c17; --panel-2: #29261f; --text: #eeeadf; --muted: #a39d8e;
+    --border: #3a362c; --accent: #5cb550; --accent-text: #0e1a0c; --ok: #5cb550; --bad: #e0675a;
+    --warn: #e0a84a; --chart: #5cb550; --chart-fill: rgba(92,181,80,.18); --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  h1, h2, .pixel { font-family: "Upheaval", ui-monospace, monospace; font-weight: normal; letter-spacing: .02em; }
+  h2 { font-size: 1.9rem; margin: 0 0 16px; }
+  a { color: var(--accent); }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+
+  /* --- Header -------------------------------------------------------- */
+  header { padding: 40px 0 24px; text-align: center; }
+  header img.logo { width: min(520px, 100%); height: auto; image-rendering: pixelated; }
+  header p.tag { color: var(--muted); margin: 8px 0 20px; }
+  .serverbar {
+    display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; box-shadow: var(--shadow);
+  }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
+  .dot.bad { background: var(--bad); }
+  button, .btn {
+    font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); padding: 6px 12px; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+
+  section { padding: 28px 0; }
+
+  /* --- Downloads ----------------------------------------------------- */
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; box-shadow: var(--shadow); min-width: 0;
+  }
+  .card.recommended { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -1px; }
+  .card h3 { margin: 0 0 4px; font-size: 1.15rem; }
+  .card .sub { color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
+  .badge {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    background: var(--accent); color: var(--accent-text); padding: 2px 8px; border-radius: 99px; margin-left: 6px;
+    vertical-align: middle;
+  }
+  details { margin-top: 12px; font-size: .9rem; color: var(--muted); }
+  details summary { cursor: pointer; color: var(--text); }
+  details pre {
+    background: var(--panel-2); padding: 8px 10px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap;
+    word-break: break-all; color: var(--text);
+  }
+  .note { color: var(--muted); font-size: .9rem; margin-top: 12px; }
+
+  /* --- Monitoring ---------------------------------------------------- */
+  .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 14px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); }
+  .stat .label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+  .stat .value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat .hint { color: var(--muted); font-size: .82rem; }
+  .ok-text { color: var(--ok); } .warn-text { color: var(--warn); } .bad-text { color: var(--bad); }
+
+  .two { display: grid; gap: 14px; grid-template-columns: 1.4fr 1fr; }
+  @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr; } }
+
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+
+  #chart { width: 100%; height: 180px; display: block; }
+  #chart text { fill: var(--muted); font-size: 11px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .updated { color: var(--muted); font-size: .85rem; }
+
+  /* --- Screenshots --------------------------------------------------- */
+  .shots { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .shots img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: block; }
+
+  footer { color: var(--muted); font-size: .85rem; text-align: center; padding: 30px 0 40px; }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <img class="logo" src="logo.png" alt="ft_minecraft">
+  <p class="tag">Un jeu voxel écrit from scratch en C++ &amp; OpenGL.</p>
+  <div class="serverbar">
+    <span class="pill"><span id="dot" class="dot"></span><span id="state">Connexion…</span></span>
+    <span class="mono" id="ip">195.15.253.204</span>
+    <button id="copy" type="button" title="Copier l'adresse du serveur">Copier l'IP</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============================ DOWNLOADS ============================ -->
+  <section id="download">
+    <h2>Télécharger</h2>
+    <div class="grid">
+      <div class="card" data-os="windows">
+        <h3>Windows</h3>
+        <div class="sub">Windows 10 / 11 · 64 bits</div>
+        <a class="btn primary" href="https://github.com/ldominiq/ft_minecraft/releases/latest/download/ft_minecraft-windows-x64.zip">Télécharger (.zip)</a>
+        <details><summary>Comment lancer</summary>
+          Décompresse le .zip puis double-clique sur <code>ft_minecraft.exe</code>.
+          Si Windows SmartScreen s'affiche : <em>Informations complémentaires → Exécuter quand même</em>.
+        </details>
+      </div>
+
+      <div class="card" data-os="mac">
+        <h3>macOS</h3>
+        <div class="sub">macOS 11+ · Apple Silicon &amp; Intel</div>
+        <a class="btn primary" href="https://github.com/ldominiq/ft_minecraft/releases/latest/download/ft_minecraft-macos-universal.zip">Télécharger (.zip)</a>
+        <details><summary>Comment lancer</summary>
+          Le jeu n'est pas signé par Apple, macOS le bloque au premier lancement.
+          Ouvre le Terminal dans le dossier décompressé et tape :
+          <pre>xattr -dr com.apple.quarantine . &amp;&amp; ./ft_minecraft</pre>
+        </details>
+      </div>
+
+      <div class="card" data-os="linux">
+        <h3>Linux</h3>
+        <div class="sub">x86_64 · X11 ou Wayland</div>
+        <a class="btn primary" href="https://github.com/ldominiq/ft_minecraft/releases/latest/download/ft_minecraft-linux-x64.tar.gz">Télécharger (.tar.gz)</a>
+        <details><summary>Comment lancer</summary>
+          <pre>tar xzf ft_minecraft-linux-x64.tar.gz
+cd ft_minecraft &amp;&amp; ./ft_minecraft</pre>
+        </details>
+      </div>
+    </div>
+    <p class="note">
+      Pour rejoindre le serveur : <em>Multijoueur</em> → l'IP <span class="mono">195.15.253.204</span> est déjà pré-remplie.
+      Pour jouer en solo, lance d'abord <code>ft_minecraft_server</code> (inclus) puis connecte-toi à <span class="mono">127.0.0.1</span>.
+      Carte graphique compatible OpenGL 4.6 requise (4.1 sur Mac).
+      <a href="https://github.com/ldominiq/ft_minecraft/releases">Toutes les versions</a> ·
+      <a href="https://github.com/ldominiq/ft_minecraft">Code source</a>
+    </p>
+  </section>
+
+  <!-- ============================ MONITORING =========================== -->
+  <section id="status">
+    <h2>Serveur en direct</h2>
+
+    <div class="stats">
+      <div class="stat"><div class="label">Joueurs</div><div class="value" id="s-players">–</div><div class="hint" id="s-peak">&nbsp;</div></div>
+      <div class="stat"><div class="label">Uptime</div><div class="value" id="s-uptime">–</div><div class="hint" id="s-started">&nbsp;</div></div>
+      <div class="stat"><div class="label">TPS</div><div class="value" id="s-tps">–</div><div class="hint">cible : 20</div></div>
+      <div class="stat"><div class="label">Temps / tick</div><div class="value" id="s-tick">–</div><div class="hint" id="s-tickmax">&nbsp;</div></div>
+      <div class="stat"><div class="label">Monde</div><div class="value" id="s-daynight">–</div><div class="hint" id="s-seed">&nbsp;</div></div>
+      <div class="stat"><div class="label">Mobs</div><div class="value" id="s-mobs">–</div><div class="hint" id="s-mobs-detail">&nbsp;</div></div>
+      <div class="stat"><div class="label">Chunks chargés</div><div class="value" id="s-chunks">–</div><div class="hint" id="s-items">&nbsp;</div></div>
+      <div class="stat"><div class="label">Mémoire</div><div class="value" id="s-mem">–</div><div class="hint" id="s-version">&nbsp;</div></div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <div class="chart-head">
+          <h3 style="margin:0">Joueurs connectés — 24 h</h3>
+          <span class="updated" id="updated"></span>
+        </div>
+        <svg id="chart" viewBox="0 0 600 180" preserveAspectRatio="none" role="img" aria-label="Historique des joueurs connectés"></svg>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px">En ligne</h3>
+        <table>
+          <thead><tr><th>Joueur</th><th class="num">Ping</th><th class="num">Position</th></tr></thead>
+          <tbody id="players"><tr><td colspan="3" class="empty">–</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ SCREENSHOTS ========================== -->
+  <section id="screens">
+    <h2>Captures</h2>
+    <div class="shots">
+      <img src="screenshots/biomes.png" alt="Transitions de biomes" loading="lazy">
+      <img src="screenshots/vegetation.png" alt="Arbres et végétation" loading="lazy">
+      <img src="screenshots/water.png" alt="Rivières et lacs" loading="lazy">
+      <img src="screenshots/caves.png" alt="Grottes et minerais" loading="lazy">
+      <img src="screenshots/lighting.png" alt="Ombres et SSAO" loading="lazy">
+      <img src="screenshots/sky.png" alt="Ciel et nuages" loading="lazy">
+      <img src="screenshots/multiplayer.png" alt="Multijoueur" loading="lazy">
+      <img src="screenshots/inventory.png" alt="Inventaire et craft" loading="lazy">
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">ft_minecraft — 42 Lausanne · code sous licence AGPL-3.0</footer>
+
+<script>
+// ---------------------------------------------------------------------------
+// 1. Highlight the download that matches the visitor's OS
+// ---------------------------------------------------------------------------
+(function () {
+  const ua = navigator.userAgent.toLowerCase();
+  let os = null;
+  if (ua.includes("win")) os = "windows";
+  else if (ua.includes("mac")) os = "mac";
+  else if (ua.includes("linux")) os = "linux";
+  if (!os) return;
+  const card = document.querySelector('.card[data-os="' + os + '"]');
+  if (!card) return;
+  card.classList.add("recommended");
+  card.querySelector("h3").insertAdjacentHTML("beforeend", '<span class="badge">ton OS</span>');
+})();
+
+// Copy server IP button
+document.getElementById("copy").addEventListener("click", async (e) => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById("ip").textContent);
+    e.target.textContent = "Copié !";
+  } catch {
+    // Clipboard API refused (e.g. page not served over HTTPS): ask to copy manually
+    e.target.textContent = "Ctrl+C";
+  }
+  setTimeout(() => (e.target.textContent = "Copier l'IP"), 1500);
+});
+
+// ---------------------------------------------------------------------------
+// 2. Live server status
+//    The game server rewrites status.json every 2 seconds (ServerStatus.cpp).
+//    If the file is older than STALE_AFTER seconds, the server is down.
+// ---------------------------------------------------------------------------
+const STATUS_URL   = "status.json";
+const REFRESH_MS   = 5000;
+const STALE_AFTER  = 15;
+
+const $ = (id) => document.getElementById(id);
+
+function fmtDuration(sec) {
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  if (d) return d + " j " + h + " h";
+  if (h) return h + " h " + m + " min";
+  return m + " min";
+}
+function fmtTime(unix) {
+  return new Date(unix * 1000).toLocaleString("fr-CH", { dateStyle: "short", timeStyle: "short" });
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Returns the CSS color class for a value: green / orange / red
+function level(isOk, isWarn) {
+  if (isOk) return "ok-text";
+  if (isWarn) return "warn-text";
+  return "bad-text";
+}
+
+function setOnline(online, text) {
+  $("dot").className = "dot " + (online ? "ok" : "bad");
+  $("state").textContent = text;
+}
+
+function render(s) {
+  const n = s.players.length;
+  $("s-players").textContent = n + " / " + s.maxPlayers;
+  $("s-peak").textContent = "pic depuis le démarrage : " + s.peakPlayers;
+
+  $("s-uptime").textContent = fmtDuration(s.uptimeSec);
+  $("s-started").textContent = "depuis le " + fmtTime(s.startedAt);
+
+  const tps = $("s-tps");
+  tps.textContent = s.tps.toFixed(1);
+  tps.className = "value " + level(s.tps >= 19, s.tps >= 15);
+
+  // One tick has a budget of 50 ms at 20 TPS
+  const tick = $("s-tick");
+  tick.textContent = s.tickMsAvg.toFixed(1) + " ms";
+  tick.className = "value " + level(s.tickMsAvg < 25, s.tickMsAvg < 45);
+  $("s-tickmax").textContent = "max " + s.tickMsMax.toFixed(1) + " ms / 50 ms";
+
+  $("s-daynight").textContent = s.isNight ? "🌙 Nuit" : "☀️ Jour";
+  $("s-seed").textContent = "seed " + s.seed;
+
+  $("s-mobs").textContent = s.mobs.zombies + s.mobs.creepers;
+  $("s-mobs-detail").textContent = s.mobs.zombies + " zombies · " + s.mobs.creepers + " creepers";
+
+  $("s-chunks").textContent = s.loadedChunks.toLocaleString("fr-CH");
+  $("s-items").textContent = s.itemEntities + " items au sol";
+
+  $("s-mem").textContent = s.memoryMB > 0 ? Math.round(s.memoryMB) + " Mo" : "–";
+  $("s-version").textContent = "version " + s.version;
+
+  $("players").innerHTML = n === 0
+    ? '<tr><td colspan="3" class="empty">Personne pour l\'instant — sois le premier !</td></tr>'
+    : s.players.map((p) =>
+        "<tr><td>" + escapeHtml(p.name) + "</td>" +
+        '<td class="num">' + (p.pingMs >= 0 ? Math.round(p.pingMs) + " ms" : "–") + "</td>" +
+        '<td class="num mono">' + p.x + ", " + p.y + ", " + p.z + "</td></tr>").join("");
+
+  drawChart(s.history, s.maxPlayers);
+}
+
+// Small hand-made SVG step chart (no library needed)
+function drawChart(history, maxPlayers) {
+  const svg = $("chart");
+  const W = 600, H = 180, L = 28, R = 6, T = 8, B = 22;
+  const now = Math.floor(Date.now() / 1000), from = now - 24 * 3600;
+  const yMax = Math.max(2, ...history.map((h) => h[1]));
+  const x = (t) => L + (Math.max(t, from) - from) / (now - from) * (W - L - R);
+  const y = (v) => T + (1 - v / yMax) * (H - T - B);
+
+  let out = "";
+  // Horizontal grid + Y labels
+  const step = yMax <= 4 ? 1 : Math.ceil(yMax / 4);
+  for (let v = 0; v <= yMax; v += step) {
+    out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--border)" stroke-width="1"/>';
+    out += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + "</text>";
+  }
+  // X labels every 6 hours
+  for (let i = 0; i <= 4; i++) {
+    const t = from + i * 6 * 3600;
+    const label = i === 4 ? "maintenant" : new Date(t * 1000).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" });
+    let anchor = "middle";
+    if (i === 0) anchor = "start";
+    if (i === 4) anchor = "end";
+    out += '<text x="' + x(t) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + label + "</text>";
+  }
+
+  const pts = history.filter((h) => h[0] >= from - 60);
+  if (pts.length) {
+    // Step line: horizontal until the next sample, then vertical
+    let d = "M" + x(pts[0][0]) + "," + y(pts[0][1]);
+    for (let i = 1; i < pts.length; i++) d += "H" + x(pts[i][0]) + "V" + y(pts[i][1]);
+    d += "H" + x(now);
+    const area = d + "V" + y(0) + "H" + x(pts[0][0]) + "Z";
+    out += '<path d="' + area + '" fill="var(--chart-fill)" stroke="none"/>';
+    out += '<path d="' + d + '" fill="none" stroke="var(--chart)" stroke-width="2" vector-effect="non-scaling-stroke"/>';
+  } else {
+    out += '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle">Pas encore de données</text>';
+  }
+  svg.innerHTML = out;
+}
+
+async function refresh() {
+  try {
+    // "?t=" avoids browser caching of the file
+    const res = await fetch(STATUS_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    const s = await res.json();
+    const age = Math.floor(Date.now() / 1000) - s.updatedAt;
+    render(s);
+    if (age > STALE_AFTER) {
+      setOnline(false, "Hors ligne");
+      $("updated").textContent = "dernières données : " + fmtTime(s.updatedAt);
+    } else {
+      setOnline(true, "En ligne · " + s.players.length + " joueur" + (s.players.length > 1 ? "s" : ""));
+      $("updated").textContent = "mis à jour il y a " + Math.max(0, age) + " s";
+    }
+  } catch (err) {
+    // Network error, 404 or invalid JSON: the server is considered offline
+    console.warn("status.json unavailable:", err);
+    setOnline(false, "Hors ligne");
+    $("updated").textContent = "statut indisponible";
+  }
+}
+
+refresh();
+setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>

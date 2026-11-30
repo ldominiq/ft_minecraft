@@ -27,6 +27,7 @@
 #include "PlayerInfo.hpp"
 #include "ItemEntity.hpp"
 #include "Config.hpp"
+#include "ServerStatus.hpp"
 
 class Server {
 private:
@@ -65,6 +66,10 @@ private:
 	std::thread pingThread;
 
 	void pingLoop();
+
+	// Website monitoring: writes status.json every few seconds (see ServerStatus.hpp)
+	ServerStatus status;
+	void writeStatus();
 
 	void gameTick();
 	void despawnDistantMobs();

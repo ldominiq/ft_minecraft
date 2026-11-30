@@ -8,7 +8,14 @@
 #include <random>
 #include <sstream>
 
-Server::Server() {
+// Where to write status.json for the website. Can be changed with the
+// FTMC_STATUS_FILE environment variable (set it to "" to disable).
+static std::string statusFilePath() {
+	const char *env = std::getenv("FTMC_STATUS_FILE");
+	return env ? std::string(env) : std::string("status.json");
+}
+
+Server::Server() : status(statusFilePath()) {
 
 	std::filesystem::create_directory("playerdata"); // ensure directory exists for saving
 #ifdef _WIN32
@@ -170,8 +177,11 @@ void Server::loop() {
 	    deltaTime = std::chrono::duration<float>(currTick - lastTick).count();
         lastTick = currTick;
 
-		// 2. Run game tick logic
+		// 2. Run game tick logic (timed, so the website can show server load)
+		auto tickStart = std::chrono::steady_clock::now();
 		gameTick();
+		status.recordTick(std::chrono::duration<float, std::milli>(
+			std::chrono::steady_clock::now() - tickStart).count());
 
 		nextTick += TICK_RATE;
 		std::this_thread::sleep_until(nextTick);
@@ -349,10 +359,47 @@ void Server::gameTick()
 		broadcastSkyTime();
 	if (tick % static_cast<int>(TPS * 2) == 0)
 		broadcastPingList();
+	// Refresh status.json for the website every 2s
+	if (tick % static_cast<int>(TPS * 2) == 0)
+		writeStatus();
 
 	reliabilityKeepalive();
 
 	sendAll();
+}
+
+void Server::writeStatus()
+{
+	if (!status.enabled())
+		return;
+
+	StatusSnapshot snap;
+	snap.maxPlayers = MAX_CLIENTS;
+	snap.port       = PORT;
+	snap.seed       = world->getTerrainParams().seed;
+	snap.tick       = tick;
+	snap.isNight    = std::cos(world->getSkyTimeState().skyTimeOffset * 0.1f) < 0.0f; // same formula as World::trySpawnNightMobs
+	snap.loadedChunks = world->getTotalChunkCount();
+	snap.itemEntities = static_cast<int>(world->itemEntities.size());
+
+	for (const auto &ent : world->livingEntities) {
+		if (dynamic_cast<Zombie *>(ent.get()))
+			snap.zombies++;
+		else if (dynamic_cast<Creeper *>(ent.get()))
+			snap.creepers++;
+	}
+
+	for (const auto &p : players) {
+		const glm::vec3 pos = p.movement->getPosition();
+		snap.players.push_back({
+			p.movement->getName(), p.pingMs,
+			static_cast<int>(std::floor(pos.x)),
+			static_cast<int>(std::floor(pos.y)),
+			static_cast<int>(std::floor(pos.z))
+		});
+	}
+
+	status.write(snap);
 }
 
 void Server::updateSkyTime(NetSkyTime &pkt) {

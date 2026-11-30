@@ -1,0 +1,21 @@
+ft_minecraft
+============
+
+PLAY ONLINE
+  Start "ft_minecraft" (ft_minecraft.exe on Windows), go to Multiplayer.
+  The official server IP (195.15.253.204) is already filled in.
+
+PLAY SOLO
+  1. Start "ft_minecraft_server" (it opens a console window, keep it open).
+  2. Start "ft_minecraft", Multiplayer, connect to 127.0.0.1
+
+macOS: the game is not signed by Apple. The first time, open the Terminal
+in this folder and run:
+    xattr -dr com.apple.quarantine .
+    ./ft_minecraft
+
+Windows: if SmartScreen shows up, click "More info" then "Run anyway".
+
+Requires a GPU with OpenGL 4.6 (OpenGL 4.1 on macOS).
+Website / server status: http://195.15.253.204/
+Source code: https://github.com/ldominiq/ft_minecraft

@@ -46,8 +46,18 @@ void App::init(const std::string& serverIp) {
     }
 
     glfwInit();
+#ifdef __APPLE__
+    // macOS only supports OpenGL up to 4.1, and only with a "forward
+    // compatible core profile" context. Shaders are patched to "#version 410"
+    // at load time (see Shader.cpp).
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+#else
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+#endif
 	glfwWindowHint(GLFW_SAMPLES, 8); // 8x MSAA
 
     // Monitor infos
@@ -423,7 +433,11 @@ void App::init(const std::string& serverIp) {
     // Initialize ImGui for GLFW and OpenGL.  Pass the window pointer and GLSL
     // version string.  The GLSL version must match your context version.
     ImGui_ImplGlfw_InitForOpenGL(window, true);
+#ifdef __APPLE__
+    ImGui_ImplOpenGL3_Init("#version 410");
+#else
     ImGui_ImplOpenGL3_Init("#version 460");
+#endif
 
 	renderer->livingEntitiesManager.add(camera->getPlayer());
 

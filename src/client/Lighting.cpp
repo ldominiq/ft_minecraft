@@ -643,6 +643,11 @@ void Lighting::uploadUnderwaterUniforms(const Shader& shader) const {
 
 void Lighting::drawCSMShadowMapPreview(int cascadeLayer)
 {
+    // glTextureView needs OpenGL 4.3 (not available on macOS): skip the
+    // debug preview there instead of crashing on a null function pointer.
+    if (!GLAD_GL_VERSION_4_3 || glTextureView == nullptr)
+        return;
+
     GLuint layerView;
     glGenTextures(1, &layerView);
     glTextureView(layerView, GL_TEXTURE_2D, csmDepthMaps,
