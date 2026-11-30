@@ -18,8 +18,8 @@ Wants=network-online.target
 User=ubuntu
 # The world ("Regions/") and "playerdata/" are saved in this folder
 WorkingDirectory=/home/ubuntu/ft_minecraft/build
-# Add the seed after the executable if you use one, e.g. ".../ft_minecraft_server 42"
-ExecStart=/home/ubuntu/ft_minecraft/build/ft_minecraft_server
+# World seed: changing it generates a different world
+ExecStart=/home/ubuntu/ft_minecraft/build/ft_minecraft_server 424242
 # Written every 2s and served by nginx (see deploy/nginx-ft-minecraft.conf)
 Environment=FTMC_STATUS_FILE=/var/www/ft_minecraft/status.json
 KillSignal=SIGINT
