@@ -511,8 +511,9 @@ void ChunkGeneration::placeTree(BlockStorage &blocks, int trunkWorldX, int trunk
         // Acacia: angled main trunk + extra side branches that fork off
         // similarly. Each step shifts 1 block sideways then 1 block up,
         // producing a shallow ~45° lean.
-        constexpr int adx[4] = {1, -1, 0,  0};
-        constexpr int adz[4] = {0,  0, 1, -1};
+        // static: MSVC cannot use a local constexpr array inside a nested lambda
+        static constexpr int adx[4] = {1, -1, 0,  0};
+        static constexpr int adz[4] = {0,  0, 1, -1};
 
         const int blx = trunkWorldX - originX;
         const int blz = trunkWorldZ - originZ;
