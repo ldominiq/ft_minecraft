@@ -33,10 +33,23 @@ Website: `http://195.15.253.204/`
 
 ## Domain name + HTTPS
 
-When the DNS points to the VPS, edit `server_name` in
-`/etc/nginx/sites-available/ft_minecraft`, then:
+Prerequisites:
+- the DNS record (type `A`) of your domain points to `195.15.253.204`.
+  Check it with `dig +short your.domain.com`;
+- ports **TCP 80 and 443** are open in your hosting provider's firewall
+  (Let's Encrypt connects on port 80 to verify that you own the domain).
+
+Then a single command (it asks for an email for expiry warnings):
 
 ```bash
-sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d your.domain.com
+sudo ./deploy/setup-vps.sh your.domain.com
 ```
+
+The certificate renews automatically. To check that renewal works:
+
+```bash
+sudo certbot renew --dry-run
+```
+
+Running `setup-vps.sh` again later (to update the website) keeps the HTTPS
+config: the script detects that certbot manages it.

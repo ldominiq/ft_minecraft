@@ -36,6 +36,19 @@ void SceneFramebuffer::create()
     const GLenum colorInternalFmt = hdrEnabled ? GL_RGBA16F : GL_RGBA8;
     const GLenum colorPixelType   = hdrEnabled ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE;
 
+    // Ask the GPU how many MSAA samples it supports for multisample textures.
+    // Most desktop GPUs accept 8, but Apple GPUs (M1/M2...) stop at 4: asking
+    // for more makes the FBO "incomplete" and nothing gets rendered.
+    GLint maxColor = 1, maxDepth = 1, maxSamples = 1;
+    glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxColor);
+    glGetIntegerv(GL_MAX_DEPTH_TEXTURE_SAMPLES, &maxDepth);
+    glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);
+    const int supported = std::max(1, std::min({ maxColor, maxDepth, maxSamples }));
+    if (samples > supported) {
+        std::fprintf(stderr, "[SceneFramebuffer] %dx MSAA not supported, using %dx\n", samples, supported);
+        samples = supported;
+    }
+
     // --- MSAA FBO: color + depth as multisample textures so we can blit both ---
     glGenFramebuffers(1, &fboMS);
     glBindFramebuffer(GL_FRAMEBUFFER, fboMS);

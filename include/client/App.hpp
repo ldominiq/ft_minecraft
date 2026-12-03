@@ -125,6 +125,8 @@ private:
 	void transitionTo(GameState newState);
     void updateWindowTitle();
     void toggleDisplayMode();
+    // Resizes the viewport and every menu/HUD to the new framebuffer size
+    void onFramebufferResized(int width, int height);
 
     void debugWindow();
     void computeDebugStats();
