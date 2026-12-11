@@ -3,6 +3,10 @@
 #include <random>
 #include <GLFW/glfw3.h>
 
+#ifndef FTMC_VERSION
+#define FTMC_VERSION "dev" // set by CMakeLists.txt
+#endif
+
 static const char* splashTexts[] = {
 	"Also try Terraria!",
 	"By ldominiq and lskraber",
@@ -156,7 +160,9 @@ void MainMenu::onRender()
 	textRenderer.setScale(smallScale);
 	textRenderer.setProjection(fullscreenWidth, fullscreenHeight);
 
-	textRenderer.renderText("alpha 1.0", 10.0f * menuScale, 10.0f * menuScale, glm::vec3(0.7f));
+	// FTMC_VERSION comes from CMake (`git describe`): "v1.0.3" for a release
+	// built from a tag, "v1.0.3-2-gabc1234" for a dev build 2 commits later.
+	textRenderer.renderText(FTMC_VERSION, 10.0f * menuScale, 10.0f * menuScale, glm::vec3(0.7f));
 
 	// Credits (bottom-right)
 	std::string credits = "Created by ldominiq & lskraber";
