@@ -198,6 +198,8 @@ add_library(soloud_static STATIC
 
   # Backend: MiniAudio (header-only, cross-platform, no extra deps)
   ${soloud_SOURCE_DIR}/src/backend/miniaudio/soloud_miniaudio.cpp
+  # Fallback backend: silent output, used when no audio device can be opened
+  ${soloud_SOURCE_DIR}/src/backend/nosound/soloud_nosound.cpp
 )
 
 target_include_directories(soloud_static PUBLIC
@@ -206,16 +208,20 @@ target_include_directories(soloud_static PUBLIC
 
 target_compile_definitions(soloud_static PUBLIC
   WITH_MINIAUDIO
+  WITH_NOSOUND
 )
 
 if(UNIX AND NOT APPLE)
   target_compile_definitions(soloud_static PRIVATE MA_NO_PULSEAUDIO)
 endif()
 
-# MiniAudio on macOS talks to CoreAudio
+# MiniAudio on macOS talks to CoreAudio. By default miniaudio dlopen()s the
+# frameworks at runtime; link them normally instead (recommended by miniaudio
+# for macOS apps, and one less thing that can fail on the player's Mac).
 if(APPLE)
+  target_compile_definitions(soloud_static PRIVATE MA_NO_RUNTIME_LINKING)
   target_link_libraries(soloud_static PUBLIC
-    "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation")
+    "-framework CoreAudio" "-framework AudioToolbox" "-framework AudioUnit" "-framework CoreFoundation")
 endif()
 
 # MiniAudio needs threads + (on Linux) dl/m

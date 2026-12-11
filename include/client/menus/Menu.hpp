@@ -113,6 +113,11 @@ class Menu {
 		virtual void handleMouseMove(double mouseX, double mouseY) {};
 		virtual void resize(float width, float height);
 		void render();
+
+		// Size (in pixels) the menu is currently laid out for. Used to convert
+		// the mouse position into menu coordinates (see App.cpp cursorToMenu).
+		int getLayoutWidth()  const { return fullscreenWidth; }
+		int getLayoutHeight() const { return fullscreenHeight; }
 };
 
 #endif
